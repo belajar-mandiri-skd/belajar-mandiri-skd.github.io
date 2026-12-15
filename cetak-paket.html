@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paket SKD</title>
+  <script src="data-lokal.js" defer></script>
+  <script src="paket.js" defer></script>
+  <script src="cetak-paket.js" defer></script>
+  <style>
+    @page {
+      size: A4;
+      margin: 17mm 17mm 16mm;
+      @bottom-right { content: "Halaman " counter(page); font: 9pt "Segoe UI", sans-serif; color: #4d6562; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: white; color: #152727; font: 10.5pt/1.37 "Segoe UI", Arial, sans-serif; }
+    main { max-width: 176mm; margin: auto; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 28pt; letter-spacing: -.035em; }
+    h2 { margin-top: 7mm; margin-bottom: 4mm; font-size: 16pt; break-after: avoid; }
+    h3 { font-size: 11pt; margin-bottom: 2mm; }
+    .top { border-bottom: 2px solid #28624f; padding-bottom: 5mm; margin-bottom: 5mm; }
+    .top p { color: #405c58; margin-top: 2mm; }
+    .question { display: grid; grid-template-columns: 8mm minmax(0, 1fr); gap: 1mm; margin-bottom: 5mm; break-inside: avoid; }
+    .question-number { font-weight: 700; }
+    .question-body .question-material { margin-bottom: 1.4mm; color: #405c58; font-size: 8.5pt; font-weight: 650; }
+    .question-stem { margin-bottom: 2mm; }
+    .options { list-style: none; padding: 0; margin: 0; display: grid; gap: .9mm; }
+    .options li { display: grid; grid-template-columns: 6mm minmax(0, 1fr); gap: 1mm; }
+    .question-body img { max-width: 100%; max-height: 54mm; height: auto; display: block; object-fit: contain; object-position: left; margin-block: 1.5mm; }
+    .options img { max-height: 27mm; }
+    .question-body p { margin: 0 0 .8mm; }
+    .question-body p:last-child { margin-bottom: 0; }
+    #keys { break-before: page; }
+    .key-heading { margin-bottom: 3mm; }
+    .key-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: start; }
+    .key-block { break-inside: avoid; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: .85mm 1mm; text-align: center; border-bottom: 1px solid #dfe8e4; }
+    th { color: #143f35; background: #e9f2ed; }
+    .weight-best { font-weight: 750; color: #164f3e; }
+    #print { display: block; margin: 14px auto; }
+    @media screen { main { padding: 15px; } }
+    @media print {
+      #print { display: none; }
+      body { print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <button id="print" type="button" hidden>Cetak paket</button>
+  <main>
+    <header class="top">
+      <h1 id="title">Paket SKD</h1>
+      <p id="summary"></p>
+    </header>
+    <div id="questions"></div>
+    <section id="keys">
+      <h2 class="key-heading">Kunci Jawaban</h2>
+      <div class="key-grid" id="objective"></div>
+      <h2>Bobot TKP</h2>
+      <div class="key-grid" id="weights"></div>
+    </section>
+  </main>
+</body>
+</html>

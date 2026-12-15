@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f8">
+  <title>Paket Tryout SKD · Belajar Mandiri SKD</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="data-lokal.js" defer></script>
+  <script src="paket.js" defer></script>
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="index.html">
+        <img src="logo-cat-bkn.jpg" alt="" width="27" height="27">
+        Belajar Mandiri SKD
+      </a>
+      <nav class="site-nav" aria-label="Navigasi manajemen">
+        <a href="kisi-kisi.html">Kisi-kisi</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section id="catalog">
+      <div class="page-heading">
+        <div>
+          <h1 id="catalog-title">Paket Tryout SKD</h1>
+          <p id="package-count" class="page-meta" role="status"></p>
+        </div>
+        <label class="search-field">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="Cari paket" aria-label="Cari paket soal">
+        </label>
+      </div>
+      <div class="table-panel">
+        <table id="catalog-table" aria-labelledby="catalog-title">
+          <thead>
+            <tr>
+              <th scope="col">Paket</th>
+              <th scope="col">Sumber</th>
+              <th scope="col">Soal</th>
+              <th scope="col">Durasi</th>
+              <th scope="col">Diperbarui</th>
+              <th scope="col">PIN</th>
+              <th scope="col">PIN Sesi</th>
+              <th scope="col" class="action-heading">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody id="package-list"></tbody>
+        </table>
+        <p id="empty" class="empty" hidden>Tidak ada paket yang cocok.</p>
+      </div>
+    </section>
+    <section id="detail" hidden>
+      <a class="back-link" href="index.html"><span aria-hidden="true">←</span> Semua paket</a>
+      <div class="page-heading detail-heading">
+        <div>
+          <h1 id="detail-title"></h1>
+          <p class="page-meta"><span id="detail-source"></span><span class="meta-divider" aria-hidden="true">·</span><time id="detail-date"></time></p>
+        </div>
+        <a id="detail-launch" class="button button-primary">Mulai simulasi</a>
+      </div>
+      <div class="detail-grid">
+        <section class="surface" aria-labelledby="composition">
+          <h2 id="composition">Komposisi paket</h2>
+          <div id="detail-stats" class="detail-stats"></div>
+          <ul id="detail-sections" class="section-list"></ul>
+        </section>
+        <section class="surface download" aria-labelledby="download-title">
+          <h2 id="download-title">Soal dan kunci jawaban</h2>
+          <p id="download-description"></p>
+          <a id="download-pdf" class="button button-outline" download>Unduh PDF</a>
+        </section>
+      </div>
+    </section>
+    <section id="missing-package" class="surface missing" hidden>
+      <h1>Paket tidak ditemukan</h1>
+      <a class="button button-primary" href="index.html">Kembali ke daftar paket</a>
+    </section>
+  </main>
+  <template id="package-row">
+    <tr class="package-row">
+      <th scope="row" class="package-title"><a class="package-name"></a></th>
+      <td class="package-source"><span class="mobile-label" aria-hidden="true">Sumber </span><span class="source-value"></span></td>
+      <td class="package-metric"><span class="package-total"></span><span class="mobile-label" aria-hidden="true"> soal</span></td>
+      <td class="package-metric package-duration"></td>
+      <td class="package-date"><span class="mobile-label" aria-hidden="true">Diperbarui </span><time></time></td>
+      <td class="package-pin"><span class="mobile-label" aria-hidden="true">PIN </span><code class="pin-value"></code></td>
+      <td class="package-pin"><span class="mobile-label" aria-hidden="true">PIN Sesi </span><code class="session-pin-value"></code></td>
+      <td class="package-actions"><div><a class="detail-link">Detail paket</a><a class="button button-primary launch">Mulai simulasi</a></div></td>
+    </tr>
+  </template>
+</body>
+</html>

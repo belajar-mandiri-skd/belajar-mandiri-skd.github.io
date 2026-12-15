@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulasi Pribadi CAT</title>
+  <style>
+    :root {
+      font: 13px/1.45 "Segoe UI", Arial, sans-serif;
+      color: #252525;
+      --cyan: #66afc0;
+      --blue: #45a6c7;
+      --green: #62ce72;
+      --pink: #fa6284;
+      --yellow: #f3d448;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    body[data-screen="login"], body[data-screen="profile"] { background: var(--cyan); }
+    [hidden] { display: none !important; }
+    input, button { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid #156eb1; outline-offset: 2px; }
+    button { padding: 6px 11px; border: 1px solid transparent; border-radius: 4px; background: white; color: inherit; }
+    button:hover { filter: brightness(.94); }
+    button:disabled { cursor: default; opacity: .55; }
+    h1, h2, p { margin: 0; }
+    .screen-name { font-size: inherit; font-weight: 400; }
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden;
+      clip-path: inset(50%); white-space: nowrap;
+    }
+    .login { position: relative; min-height: 100vh; display: grid; place-items: center; padding: 82px 12px 36px; }
+    .login-form {
+      position: relative; width: 210px; padding: 79px 7px 0;
+      border: 1px solid #e89912; border-radius: 4px; background: #ffa60b;
+      box-shadow: 0 5px 9px #23384366, 23px 24px 0 7px #567f8b22;
+    }
+    .seal {
+      position: absolute; left: 50%; top: -54px; transform: translateX(-50%);
+      width: 135px; height: 135px; border: 5px solid var(--cyan); border-radius: 50%;
+    }
+    .login-field { display: flex; height: 29px; margin-bottom: 6px; }
+    .login-field:first-of-type { margin-bottom: 11px; }
+    .login-field input { width: 100%; min-width: 0; border: 1px solid #f1ebdf; border-radius: 0 3px 3px 0; padding: 4px 9px; background: white; }
+    .field-icon { flex: 0 0 38px; display: grid; place-items: center; color: white; background: #bd211d; border-radius: 3px 0 0 3px; }
+    .field-icon svg { width: 22px; height: 22px; fill: currentColor; }
+    .login-button { display: block; width: 73%; margin: 18px auto 12px; min-height: 30px; background: #bf231e; color: white; font-weight: 650; border-radius: 2px; }
+    .login-caption { padding: 0 0 4px 26px; line-height: 1.4; }
+    .login-error { font-size: 12px; margin: 5px; color: #671714; }
+    .login-preview { position: absolute; top: 8px; right: 16px; padding: 16px 20px; background: white; border: 1px solid #e4e4e4; border-radius: 3px; }
+    .participant-image {
+      display: block; width: 80px; height: 60px; color: #747474;
+      background: #e3e3e3; border: 1px solid #dedede;
+    }
+    video.participant-image { object-fit: cover; transform: scaleX(-1); }
+    .camera-control { display: block; margin-top: 4px; padding: 1px 3px; font-size: 11px; color: #165d7a; }
+    .camera-status { max-width: 118px; margin-top: 3px; font-size: 11px; line-height: 1.25; }
+    .profile { min-height: 188px; background: white; padding: 27px 36px 31px; }
+    .profile dl { margin: 25px 0 0; }
+    .profile dt, .profile dd { display: inline; }
+    .profile dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+    .profile button { width: 114px; min-height: 28px; padding-block: 3px; border-radius: 3px; color: white; font-weight: 600; }
+    #start { background: #1d84d8; }
+    #cancel-profile { background: #fa6048; }
+    .exam { height: 100vh; height: 100dvh; display: grid; grid-template-columns: 186px minmax(0, 1fr); overflow: hidden; }
+    .navigator { overflow-y: auto; padding: 2px 3px; scrollbar-width: none; }
+    .numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .number { height: 34px; font-weight: 650; color: white; padding: 0; background: var(--pink); border-color: #ed5274; }
+    .number.answered { background: var(--green); border-color: #55bf66; }
+    .number[aria-current] { background: var(--yellow); color: #29210b; border-color: #e2c13a; }
+    .number.answered[aria-current] { background: #61dbca; color: #153a36; border-color: #58c8b8; }
+    .finish { display: block; margin: -2px auto 2px; }
+    .exam-view { min-width: 0; overflow: auto; scrollbar-color: var(--blue) transparent; scrollbar-width: thin; }
+    .exam-heading { display: grid; grid-template-columns: 18% minmax(0, 1fr); min-height: 90px; border-bottom: 1px solid #f1f1f1; padding: 0 12px 5px 3px; }
+    .exam-heading .participant-image { width: 90px; max-width: 94%; }
+    .progress { text-align: center; padding-top: 6px; min-width: 0; }
+    .progress h1 { font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
+    .progress-track { position: relative; margin-top: 15px; height: 18px; text-align: center; background: #f8f9fa; border-radius: 3px; overflow: hidden; }
+    .progress-fill { position: absolute; inset: 0 auto 0 0; background: var(--blue); transition: width .15s; }
+    .progress-label { position: relative; }
+    .question { padding: 29px 44px 60px; }
+    .question-top { min-height: 63px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .mode-group { display: flex; gap: 2px; }
+    .mode { min-width: 33px; height: 34px; padding: 0 7px; border-color: #a1d4dc; color: #237c9b; }
+    .mode[aria-pressed="true"] { border-color: #4f9bad; font-weight: 650; }
+    .prompt { display: flex; gap: 5px; align-items: baseline; font-size: 14px; font-weight: 400; }
+    .rich-content { min-width: 0; }
+    .rich-content p { margin: 0 0 .35em; }
+    .rich-content p:last-child { margin-bottom: 0; }
+    .rich-content img { display: block; max-width: 100%; height: auto; margin-block: 5px; }
+    .option-copy img { max-height: 170px; object-fit: contain; object-position: left; }
+    .dashboard-link { color: #17465b; font-weight: 650; }
+    .login .dashboard-link { position: absolute; top: 12px; left: 15px; }
+    .options { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0; border: 0; margin: 0; padding: 1px 4px 0; }
+    .options.horizontal { flex-direction: row; flex-wrap: wrap; column-gap: 8px; }
+    .option { cursor: pointer; min-height: 30px; display: flex; align-items: baseline; gap: 1px; line-height: 1.45; }
+    .option input { width: 13px; height: 13px; margin: 3px 0; align-self: flex-start; accent-color: #238fda; }
+    .actions { display: flex; flex-wrap: wrap; gap: 3px; }
+    .question .actions { border-top: 1px solid #f1f1f1; padding-top: 11px; margin-top: 19px; }
+    .green, .yellow, .danger { min-height: 34px; }
+    .green { background: var(--green); color: #183523; }
+    .yellow { background: var(--yellow); }
+    .danger { background: var(--pink); color: #421221; }
+    .timer { position: fixed; bottom: 1px; right: 12px; padding: 8px; border: 1px solid #a8cdd0; border-radius: 4px; background: #fff; color: #a33459; font-variant-numeric: tabular-nums; }
+    dialog { width: min(450px, calc(100vw - 26px)); margin: 26px auto auto; padding: 0; border: 1px solid #ececec; border-radius: 4px; color: inherit; background: white; }
+    dialog::backdrop { background: transparent; }
+    .dialog-heading, .dialog-footer, .dialog-message { padding: 13px 14px; }
+    .dialog-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f5f5f5; }
+    .dialog-heading h2 { font-size: 15px; font-weight: 650; }
+    .dialog-heading button { line-height: 1; font-size: 19px; color: #666; padding: 2px 0 2px 8px; }
+    .dialog-message { padding-block: 20px 28px; }
+    .dialog-footer { display: flex; justify-content: flex-end; gap: 6px; border-top: 1px solid #f5f5f5; }
+    .questionnaire, .result { padding: 30px 42px; }
+    .questionnaire p, .result p { margin-top: 30px; }
+    .survey-item { border: 0; padding: 0; margin: 48px 0 64px 40px; }
+    .survey-item legend { margin-bottom: 12px; }
+    .survey-item label { display: inline-flex; align-items: center; margin-right: 5px; cursor: pointer; }
+    .survey-item input { margin: 0 3px 0 0; accent-color: #238fda; }
+    .questionnaire button { margin-left: 40px; }
+    .result dl div { display: flex; gap: 20px; margin-bottom: 5px; }
+    .result dl dt { min-width: 90px; }
+    .result dl dd { margin: 0; font-weight: 700; }
+    @media (max-width: 650px) {
+      .exam { grid-template-columns: 115px minmax(0, 1fr); }
+      .number { height: 30px; font-size: 11px; }
+      .exam-heading { grid-template-columns: 58px minmax(0, 1fr); }
+      .exam-heading .participant-image { height: auto; aspect-ratio: 4 / 3; }
+      .question, .profile, .questionnaire, .result { padding-inline: 16px; }
+      .survey-item, .questionnaire button { margin-left: 0; }
+    }
+  </style>
+</head>
+<body data-screen="login">
+  <svg xmlns="http://www.w3.org/2000/svg" class="visually-hidden" aria-hidden="true">
+    <symbol id="field-person" viewBox="0 0 24 24">
+      <circle cx="12" cy="4.5" r="2.1"/>
+      <path d="M5 8h14v2H14v11h-1.5v-5.5h-1V21H10V10H5z"/>
+    </symbol>
+    <symbol id="placeholder-person" viewBox="0 0 80 60">
+      <circle cx="40" cy="22" r="10" fill="currentColor"/>
+      <path d="M20 60V54a20 20 0 0 1 40 0v6z" fill="currentColor"/>
+    </symbol>
+  </svg>
+  <main>
+    <section id="missing" class="profile" hidden>
+      <h1 class="screen-name">Soal dan profil latihan tersedia di workspace lokal.</h1>
+      <a class="dashboard-link" href="index.html">Kembali ke paket soal</a>
+    </section>
+    <section id="login" class="login" aria-labelledby="login-heading" hidden>
+      <a class="dashboard-link" href="index.html">← Paket soal</a>
+      <div class="login-preview" data-camera>
+        <svg class="participant-image" viewBox="0 0 80 60" aria-hidden="true"><use href="#placeholder-person"/></svg>
+        <video class="participant-image" aria-label="Pratinjau kamera" autoplay muted playsinline hidden></video>
+        <button class="camera-control" type="button">Aktifkan kamera</button>
+        <p class="camera-status" role="status" hidden></p>
+      </div>
+      <form id="login-form" class="login-form" autocomplete="off">
+        <h1 id="login-heading" class="visually-hidden" tabindex="-1">Login CAT</h1>
+        <img class="seal" src="logo-cat-bkn.jpg" alt="Logo CAT BKN" width="135" height="135">
+        <label class="login-field">
+          <span class="field-icon" aria-hidden="true"><svg><use href="#field-person"/></svg></span>
+          <span class="visually-hidden">Nomor Induk Kependudukan</span>
+          <input id="nik" inputmode="numeric" pattern="[0-9]{16}" maxlength="16" placeholder="NIK" title="Masukkan 16 angka untuk NIK latihan" required>
+        </label>
+        <label class="login-field">
+          <span class="field-icon" aria-hidden="true"><svg><use href="#field-person"/></svg></span>
+          <span class="visually-hidden">Nomor peserta</span>
+          <input id="participant-number" inputmode="numeric" pattern="[0-9]{16}" maxlength="16" placeholder="NO PESERTA" title="Masukkan 16 angka nomor peserta latihan" required>
+        </label>
+        <label class="login-field">
+          <span class="field-icon" aria-hidden="true"><svg><use href="#field-person"/></svg></span>
+          <span class="visually-hidden">PIN registrasi</span>
+          <input id="registration-pin" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="PIN" title="Masukkan 4 hingga 12 angka untuk PIN latihan" required>
+        </label>
+        <label class="login-field">
+          <span class="field-icon" aria-hidden="true"><svg><use href="#field-person"/></svg></span>
+          <span class="visually-hidden">PIN sesi</span>
+          <input id="session-pin" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12" placeholder="PIN SESI" title="Masukkan 4 hingga 12 angka untuk PIN sesi latihan" required>
+        </label>
+        <p id="login-error" class="login-error" role="alert" hidden></p>
+        <button class="login-button" type="submit">Login</button>
+        <p class="login-caption">SIMULASI PRIBADI<br><span id="login-package">(MODE LATIHAN)</span></p>
+      </form>
+    </section>
+
+    <section id="profile" class="profile" aria-labelledby="profile-heading" hidden>
+      <h1 id="profile-heading" class="screen-name" tabindex="-1">Data Profile</h1>
+      <dl>
+        <div><dt>NAMA</dt><dd id="profile-name"></dd></div>
+        <div><dt>NIK</dt><dd id="profile-nik"></dd></div>
+        <div><dt>NO PESERTA</dt><dd id="profile-number"></dd></div>
+        <div><dt>PAKET</dt><dd id="profile-package"></dd></div>
+      </dl>
+      <div class="actions">
+        <button id="start" type="button">Mulai Ujian</button>
+        <button id="cancel-profile" type="button">Batal Ujian</button>
+      </div>
+    </section>
+
+    <section id="exam" class="exam" aria-labelledby="exam-heading" hidden>
+      <aside class="navigator" aria-label="Navigasi Soal">
+        <button id="finish" class="finish yellow" type="button" hidden>Selesai</button>
+        <div id="numbers" class="numbers"></div>
+      </aside>
+      <div class="exam-view">
+        <header class="exam-heading">
+          <div data-camera>
+            <svg class="participant-image" viewBox="0 0 80 60" aria-hidden="true"><use href="#placeholder-person"/></svg>
+            <video class="participant-image" aria-label="Pratinjau kamera" autoplay muted playsinline hidden></video>
+            <button class="camera-control" type="button">Aktifkan kamera</button>
+            <p class="camera-status" role="status" hidden></p>
+          </div>
+          <div class="progress">
+            <h1 id="exam-heading" tabindex="-1"></h1>
+            <div id="progress-track" class="progress-track" role="progressbar" aria-label="Persentase soal dijawab" aria-valuemin="0" aria-valuemax="100">
+              <div id="progress-fill" class="progress-fill"></div>
+              <span id="progress-label" class="progress-label"></span>
+            </div>
+          </div>
+        </header>
+        <article class="question">
+          <div class="question-top">
+            <span id="category"></span>
+            <div class="mode-group" role="group" aria-label="Tata letak pilihan jawaban">
+              <button id="vertical" class="mode" aria-label="Vertikal" aria-pressed="true" type="button">1*</button>
+              <button id="horizontal" class="mode" aria-label="Horizontal" aria-pressed="false" type="button">2</button>
+            </div>
+          </div>
+          <h2 id="prompt" class="prompt" tabindex="-1"></h2>
+          <fieldset id="options" class="options" aria-labelledby="prompt"></fieldset>
+          <div class="actions">
+            <button id="save" class="green" type="button" hidden>Simpan dan Lanjutkan</button>
+            <button id="skip" class="yellow" type="button">Lewatkan</button>
+          </div>
+        </article>
+      </div>
+      <output id="timer" class="timer" role="timer" aria-label="Sisa waktu"></output>
+    </section>
+
+    <section id="questionnaire" class="questionnaire" aria-labelledby="questionnaire-heading" hidden>
+      <h1 id="questionnaire-heading" class="screen-name" tabindex="-1">Kuesioner Pelaksanaan Ujian</h1>
+      <p>Nilai latihan akan tampil setelah Anda mengisi kuesioner.</p>
+      <form id="questionnaire-form">
+        <div id="survey-items"></div>
+        <button class="green" type="submit">Kirim Kuesioner</button>
+      </form>
+    </section>
+
+    <section id="result" class="result" aria-labelledby="result-heading" hidden>
+      <h1 id="result-heading" class="screen-name" tabindex="-1">Skor Simulasi</h1>
+      <p id="result-message"></p>
+      <dl id="scores"></dl>
+      <button id="restart" class="yellow" type="button">Kembali ke Login</button>
+      <a class="dashboard-link" href="index.html">Paket soal</a>
+    </section>
+  </main>
+
+  <dialog id="confirmation" aria-labelledby="confirmation-heading" aria-describedby="confirmation-message">
+    <form method="dialog">
+      <header class="dialog-heading">
+        <h2 id="confirmation-heading">Konfirmasi!</h2>
+        <button type="submit" aria-label="Tutup">×</button>
+      </header>
+      <p id="confirmation-message" class="dialog-message">Apakah Anda yakin akan mengakhiri ujian ini?</p>
+      <footer class="dialog-footer">
+        <button type="submit" autofocus>Batal</button>
+        <button id="confirm-finish" class="danger" type="button">Ya Selesai</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="data-lokal.js"></script>
+  <script src="paket.js"></script>
+  <script src="simulasi.js"></script>
+</body>
+</html>
