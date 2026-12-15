@@ -46,6 +46,7 @@
     .field-icon { flex: 0 0 38px; display: grid; place-items: center; color: white; background: #bd211d; border-radius: 3px 0 0 3px; }
     .field-icon svg { width: 22px; height: 22px; fill: currentColor; }
     .login-button { display: block; width: 73%; margin: 18px auto 12px; min-height: 30px; background: #bf231e; color: white; font-weight: 650; border-radius: 2px; }
+    .demo-login { display: block; margin: 0 auto 7px; border: 0; background: transparent; color: #24465c; cursor: pointer; text-decoration: underline; font-size: 13px; font-weight: 650; }
     .login-caption { padding: 0 0 4px 26px; line-height: 1.4; }
     .login-error { font-size: 12px; margin: 5px; color: #671714; }
     .login-preview { position: absolute; top: 8px; right: 16px; padding: 16px 20px; background: white; border: 1px solid #e4e4e4; border-radius: 3px; }
@@ -180,6 +181,7 @@
         </label>
         <p id="login-error" class="login-error" role="alert" hidden></p>
         <button class="login-button" type="submit">Login</button>
+        <button id="demo-login" class="demo-login" type="button" hidden>Isi data latihan</button>
         <p class="login-caption">SIMULASI PRIBADI<br><span id="login-package">(MODE LATIHAN)</span></p>
       </form>
     </section>

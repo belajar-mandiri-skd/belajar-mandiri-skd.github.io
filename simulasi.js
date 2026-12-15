@@ -303,6 +303,18 @@ async function siapkanSimulasi() {
     byId('login').hidden = false;
     byId('login-package').textContent = paket.name;
     byId('profile-package').textContent = ` ${paket.name} · ${durationMinutes} menit`;
+    if (window.dataSKDLokal?.publik) {
+      const demoLogin = byId('demo-login');
+      demoLogin.hidden = false;
+      demoLogin.addEventListener('click', () => {
+        byId('nik').value = pesertaLatihan.nik;
+        byId('participant-number').value = pesertaLatihan.nomorPeserta;
+        byId('registration-pin').value = paket.pin;
+        byId('session-pin').value = paket.sessionPin;
+        byId('login-error').hidden = true;
+        byId('login').querySelector('[type="submit"]').focus();
+      });
+    }
     startCamera();
   } else {
     byId('login').hidden = true;
