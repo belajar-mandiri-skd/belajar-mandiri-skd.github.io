@@ -56,5 +56,5 @@ window.dataSKDLokal = {
                       "pdf":  "alfaiz-paket-03.pdf"
                   }
               ],
-    "daftarPesertaUrl":  "peserta.json?v=fb59d2881332"
+    "daftarPesertaUrl":  "peserta.json?v=8accb7652f4e"
 };
