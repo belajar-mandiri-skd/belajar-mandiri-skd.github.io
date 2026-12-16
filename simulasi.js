@@ -31,7 +31,7 @@ async function siapkanSimulasi() {
     cameraPreviews.forEach(({ video, avatar, button, status }) => {
       video.srcObject = cameraStream;
       video.hidden = !active;
-      avatar.hidden = active;
+      avatar.toggleAttribute('hidden', active);
       button.hidden = active;
       button.disabled = cameraPending;
       status.textContent = message;
