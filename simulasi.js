@@ -3,6 +3,7 @@ async function siapkanSimulasi() {
   const questions = await muatSoalPaket(paket);
   const durationMinutes = paket?.duration ?? 0;
   const pesertaLatihan = window.dataSKDLokal?.peserta;
+  const aksesPublik = window.dataSKDLokal?.publik === true;
 
   const byId = (id) => document.getElementById(id);
   const stages = ['login', 'profile', 'exam', 'questionnaire', 'result'];
@@ -105,8 +106,8 @@ async function siapkanSimulasi() {
     error.hidden = !invalid;
     if (invalid) {
       const [id, , message] = invalid;
-      error.textContent = message;
-      byId(id).focus();
+      error.textContent = aksesPublik ? 'Klik Isi data latihan, lalu tekan Login.' : message;
+      byId(aksesPublik ? 'demo-login' : id).focus();
       return;
     }
     byId('profile-name').textContent = ` ${pesertaLatihan.nama}`;
@@ -303,9 +304,9 @@ async function siapkanSimulasi() {
     byId('login').hidden = false;
     byId('login-package').textContent = paket.name;
     byId('profile-package').textContent = ` ${paket.name} · ${durationMinutes} menit`;
-    if (window.dataSKDLokal?.publik) {
+    if (aksesPublik) {
       const demoLogin = byId('demo-login');
-      demoLogin.hidden = false;
+      byId('demo-access').hidden = false;
       demoLogin.addEventListener('click', () => {
         byId('nik').value = pesertaLatihan.nik;
         byId('participant-number').value = pesertaLatihan.nomorPeserta;
