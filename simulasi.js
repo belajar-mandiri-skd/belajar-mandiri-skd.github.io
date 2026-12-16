@@ -10,7 +10,6 @@ async function siapkanSimulasi() {
   const byId = (id) => document.getElementById(id);
   const stages = ['login', 'profile', 'exam', 'questionnaire', 'result'];
   const loginForm = byId('login-form');
-  const namaPeserta = byId('participant-name');
   const surveyForm = byId('questionnaire-form');
   const confirmation = byId('confirmation');
   const optionsBox = byId('options');
@@ -95,35 +94,62 @@ async function siapkanSimulasi() {
     byId(`${next}-heading`).focus();
   }
 
+  function validasiPeserta(profil) {
+    return typeof profil?.nama === 'string' && profil.nama.trim().length <= 120 &&
+      typeof profil.nik === 'string' && /^[0-9]{16}$/.test(profil.nik) &&
+      typeof profil.nomorPeserta === 'string' && /^[0-9]{16}$/.test(profil.nomorPeserta);
+  }
+
   function bacaPeserta() {
     try {
       const profil = JSON.parse(localStorage.getItem(kunciPeserta));
-      if (typeof profil?.nama === 'string' && profil.nama.trim() &&
-          typeof profil.nik === 'string' && /^[0-9]{16}$/.test(profil.nik) &&
-          typeof profil.nomorPeserta === 'string' && /^[0-9]{16}$/.test(profil.nomorPeserta)) {
-        return profil;
-      }
+      return validasiPeserta(profil) ? profil : null;
     } catch {
       return null;
     }
-    return null;
   }
 
   function tampilkanFormPeserta() {
     byId('participant-setup').hidden = !ubahPeserta;
-    namaPeserta.disabled = !ubahPeserta;
-    namaPeserta.required = ubahPeserta;
     byId('edit-participant').hidden = !aksesPublik || !pesertaLatihan || ubahPeserta;
+    byId('import-participant').hidden = !aksesPublik;
   }
+
+  function simpanPeserta(profil) {
+    localStorage.setItem(kunciPeserta, JSON.stringify(profil));
+    pesertaLatihan = profil;
+    ubahPeserta = false;
+    tampilkanFormPeserta();
+  }
+
+  const filePeserta = byId('participant-file');
+  byId('import-participant').addEventListener('click', () => filePeserta.click());
+  filePeserta.addEventListener('change', async () => {
+    const [file] = filePeserta.files;
+    if (!aksesPublik || !file) return;
+    filePeserta.value = '';
+    const status = byId('participant-status');
+    status.hidden = false;
+    try {
+      if (file.size > 4096) throw new Error();
+      const profil = JSON.parse(await file.text());
+      if (!validasiPeserta(profil) || !profil.nama.trim()) throw new Error();
+      const { nama, nik, nomorPeserta } = profil;
+      simpanPeserta({ nama: nama.trim(), nik, nomorPeserta });
+      byId('login-error').hidden = true;
+      status.textContent = 'Profil peserta tersimpan di browser ini.';
+    } catch {
+      status.textContent = 'Profil gagal diimpor. Pilih file profil peserta yang valid dan izinkan penyimpanan situs.';
+    }
+  });
 
   byId('edit-participant').addEventListener('click', () => {
     ubahPeserta = true;
     tampilkanFormPeserta();
     byId('login-error').hidden = true;
-    namaPeserta.value = pesertaLatihan.nama;
     byId('nik').value = pesertaLatihan.nik;
     byId('participant-number').value = pesertaLatihan.nomorPeserta;
-    namaPeserta.focus();
+    byId('nik').focus();
   });
 
   loginForm.addEventListener('submit', (event) => {
@@ -131,9 +157,8 @@ async function siapkanSimulasi() {
     const nik = byId('nik').value.trim();
     const number = byId('participant-number').value.trim();
     const error = byId('login-error');
-    const profil = ubahPeserta ? { nama: namaPeserta.value.trim(), nik, nomorPeserta: number } : pesertaLatihan;
+    const profil = ubahPeserta ? { nama: pesertaLatihan?.nama ?? '', nik, nomorPeserta: number } : pesertaLatihan;
     const fields = [
-      ['participant-name', profil.nama, 'Masukkan nama lengkap.'],
       ['nik', nik === profil.nik, 'NIK latihan belum terdaftar.'],
       ['participant-number', number === profil.nomorPeserta, 'Nomor peserta tidak sesuai dengan NIK latihan.'],
       ['registration-pin', byId('registration-pin').value === paket?.pin, 'PIN untuk paket ini tidak sesuai.'],
@@ -149,20 +174,18 @@ async function siapkanSimulasi() {
     }
     if (ubahPeserta) {
       try {
-        localStorage.setItem(kunciPeserta, JSON.stringify(profil));
+        simpanPeserta(profil);
       } catch {
         error.textContent = 'Browser tidak dapat menyimpan data peserta. Izinkan penyimpanan situs, lalu coba lagi.';
         error.hidden = false;
         return;
       }
-      pesertaLatihan = profil;
-      ubahPeserta = false;
-      tampilkanFormPeserta();
     }
+    byId('profile-name-row').hidden = !pesertaLatihan.nama;
     byId('profile-name').textContent = ` ${pesertaLatihan.nama}`;
     byId('profile-nik').textContent = ` ${pesertaLatihan.nik}`;
     byId('profile-number').textContent = ` ${number}`;
-    byId('exam-heading').textContent = `${pesertaLatihan.nama} (${number})`;
+    byId('exam-heading').textContent = pesertaLatihan.nama ? `${pesertaLatihan.nama} (${number})` : number;
     loginForm.reset();
     showStage('profile');
   });
@@ -170,6 +193,7 @@ async function siapkanSimulasi() {
   function reset() {
     const fromResult = stage === 'result';
     loginForm.reset();
+    byId('participant-status').hidden = true;
     surveyForm.reset();
     answers.clear();
     ['profile-name', 'profile-nik', 'profile-number', 'exam-heading', 'scores'].forEach((id) => byId(id).replaceChildren());

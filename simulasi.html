@@ -160,14 +160,7 @@
       <form id="login-form" class="login-form" autocomplete="off">
         <h1 id="login-heading" class="visually-hidden" tabindex="-1">Login CAT</h1>
         <img class="seal" src="logo-cat-bkn.jpg" alt="Logo CAT BKN" width="135" height="135">
-        <div id="participant-setup" hidden>
-          <p class="participant-note">Isi data peserta asli. Data disimpan di browser ini setelah login.</p>
-          <label class="login-field">
-            <span class="field-icon" aria-hidden="true"><svg><use href="#field-person"/></svg></span>
-            <span class="visually-hidden">Nama lengkap</span>
-            <input id="participant-name" maxlength="120" placeholder="NAMA LENGKAP" disabled>
-          </label>
-        </div>
+        <p id="participant-setup" class="participant-note" hidden>Isi NIK dan nomor peserta yang akan dipakai di browser ini.</p>
         <label class="login-field">
           <span class="field-icon" aria-hidden="true"><svg><use href="#field-person"/></svg></span>
           <span class="visually-hidden">Nomor Induk Kependudukan</span>
@@ -191,6 +184,9 @@
         <p id="login-error" class="login-error" role="alert" hidden></p>
         <button class="login-button" type="submit">Login</button>
         <button id="edit-participant" class="edit-participant" type="button" hidden>Ubah data peserta</button>
+        <button id="import-participant" class="edit-participant" type="button" hidden>Impor profil peserta</button>
+        <input id="participant-file" type="file" accept=".json,application/json" hidden>
+        <p id="participant-status" class="participant-note" role="status" hidden></p>
         <p class="login-caption">SIMULASI PRIBADI<br><span id="login-package">(MODE LATIHAN)</span></p>
       </form>
     </section>
@@ -198,7 +194,7 @@
     <section id="profile" class="profile" aria-labelledby="profile-heading" hidden>
       <h1 id="profile-heading" class="screen-name" tabindex="-1">Data Profile</h1>
       <dl>
-        <div><dt>NAMA</dt><dd id="profile-name"></dd></div>
+        <div id="profile-name-row"><dt>NAMA</dt><dd id="profile-name"></dd></div>
         <div><dt>NIK</dt><dd id="profile-nik"></dd></div>
         <div><dt>NO PESERTA</dt><dd id="profile-number"></dd></div>
         <div><dt>PAKET</dt><dd id="profile-package"></dd></div>
@@ -283,6 +279,6 @@
 
   <script src="data-lokal.js?v=b0fea0025c7f"></script>
   <script src="paket.js?v=c02e4190c2e8"></script>
-  <script src="simulasi.js?v=a9d07af43bcf"></script>
+  <script src="simulasi.js?v=b82dedad103c"></script>
 </body>
 </html>
