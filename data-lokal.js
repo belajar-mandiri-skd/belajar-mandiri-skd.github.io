@@ -37,5 +37,6 @@ window.dataSKDLokal = {
                       "materialLabels":  true,
                       "pdf":  "mandiri-paket-02.pdf"
                   }
-              ]
+              ],
+    "daftarPesertaUrl":  "peserta.json?v=fb59d2881332"
 };
