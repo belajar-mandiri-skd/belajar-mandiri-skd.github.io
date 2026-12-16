@@ -46,9 +46,8 @@
     .field-icon { flex: 0 0 38px; display: grid; place-items: center; color: white; background: #bd211d; border-radius: 3px 0 0 3px; }
     .field-icon svg { width: 22px; height: 22px; fill: currentColor; }
     .login-button { display: block; width: 73%; margin: 18px auto 12px; min-height: 30px; background: #bf231e; color: white; font-weight: 650; border-radius: 2px; }
-    .demo-access { margin-bottom: 10px; padding: 7px; border-radius: 4px; background: #fff3d4; color: #44330c; font-size: 12px; line-height: 1.4; }
-    .demo-access p { margin: 0 0 5px; }
-    .demo-login { width: 100%; border: 0; border-radius: 3px; background: #24465c; color: #fff; padding: 5px 8px; cursor: pointer; font-size: 13px; font-weight: 650; }
+    .participant-note { margin: 0 0 8px; font-size: 12px; line-height: 1.4; }
+    .edit-participant { display: block; margin: 0 auto 10px; text-decoration: underline; }
     .login-caption { padding: 0 0 4px 26px; line-height: 1.4; }
     .login-error { font-size: 12px; margin: 5px; color: #671714; }
     .login-preview { position: absolute; top: 8px; right: 16px; padding: 16px 20px; background: white; border: 1px solid #e4e4e4; border-radius: 3px; }
@@ -161,9 +160,13 @@
       <form id="login-form" class="login-form" autocomplete="off">
         <h1 id="login-heading" class="visually-hidden" tabindex="-1">Login CAT</h1>
         <img class="seal" src="logo-cat-bkn.jpg" alt="Logo CAT BKN" width="135" height="135">
-        <div id="demo-access" class="demo-access" hidden>
-          <p>Simulasi publik memakai data demo.</p>
-          <button id="demo-login" class="demo-login" type="button">Isi data latihan</button>
+        <div id="participant-setup" hidden>
+          <p class="participant-note">Isi data peserta asli. Data disimpan di browser ini setelah login.</p>
+          <label class="login-field">
+            <span class="field-icon" aria-hidden="true"><svg><use href="#field-person"/></svg></span>
+            <span class="visually-hidden">Nama lengkap</span>
+            <input id="participant-name" maxlength="120" placeholder="NAMA LENGKAP" disabled>
+          </label>
         </div>
         <label class="login-field">
           <span class="field-icon" aria-hidden="true"><svg><use href="#field-person"/></svg></span>
@@ -187,6 +190,7 @@
         </label>
         <p id="login-error" class="login-error" role="alert" hidden></p>
         <button class="login-button" type="submit">Login</button>
+        <button id="edit-participant" class="edit-participant" type="button" hidden>Ubah data peserta</button>
         <p class="login-caption">SIMULASI PRIBADI<br><span id="login-package">(MODE LATIHAN)</span></p>
       </form>
     </section>
@@ -277,8 +281,8 @@
     </form>
   </dialog>
 
-  <script src="data-lokal.js?v=b2190d8625d3"></script>
+  <script src="data-lokal.js?v=b0fea0025c7f"></script>
   <script src="paket.js?v=c02e4190c2e8"></script>
-  <script src="simulasi.js?v=538728be8bb2"></script>
+  <script src="simulasi.js?v=a9d07af43bcf"></script>
 </body>
 </html>

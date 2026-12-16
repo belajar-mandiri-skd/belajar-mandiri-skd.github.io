@@ -37,10 +37,5 @@ window.dataSKDLokal = {
                       "materialLabels":  true,
                       "pdf":  "mandiri-paket-02.pdf"
                   }
-              ],
-    "peserta":  {
-                    "nik":  "0000000000000000",
-                    "nomorPeserta":  "0000000000000001",
-                    "nama":  "PESERTA LATIHAN"
-                }
+              ]
 };

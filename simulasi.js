@@ -2,12 +2,15 @@ async function siapkanSimulasi() {
   const paket = paketDariAlamat();
   const questions = await muatSoalPaket(paket);
   const durationMinutes = paket?.duration ?? 0;
-  const pesertaLatihan = window.dataSKDLokal?.peserta;
   const aksesPublik = window.dataSKDLokal?.publik === true;
+  const kunciPeserta = 'belajar-mandiri-skd.peserta';
+  let pesertaLatihan = aksesPublik ? bacaPeserta() : window.dataSKDLokal?.peserta;
+  let ubahPeserta = aksesPublik && !pesertaLatihan;
 
   const byId = (id) => document.getElementById(id);
   const stages = ['login', 'profile', 'exam', 'questionnaire', 'result'];
   const loginForm = byId('login-form');
+  const namaPeserta = byId('participant-name');
   const surveyForm = byId('questionnaire-form');
   const confirmation = byId('confirmation');
   const optionsBox = byId('options');
@@ -92,13 +95,47 @@ async function siapkanSimulasi() {
     byId(`${next}-heading`).focus();
   }
 
+  function bacaPeserta() {
+    try {
+      const profil = JSON.parse(localStorage.getItem(kunciPeserta));
+      if (typeof profil?.nama === 'string' && profil.nama.trim() &&
+          typeof profil.nik === 'string' && /^[0-9]{16}$/.test(profil.nik) &&
+          typeof profil.nomorPeserta === 'string' && /^[0-9]{16}$/.test(profil.nomorPeserta)) {
+        return profil;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  function tampilkanFormPeserta() {
+    byId('participant-setup').hidden = !ubahPeserta;
+    namaPeserta.disabled = !ubahPeserta;
+    namaPeserta.required = ubahPeserta;
+    byId('edit-participant').hidden = !aksesPublik || !pesertaLatihan || ubahPeserta;
+  }
+
+  byId('edit-participant').addEventListener('click', () => {
+    ubahPeserta = true;
+    tampilkanFormPeserta();
+    byId('login-error').hidden = true;
+    namaPeserta.value = pesertaLatihan.nama;
+    byId('nik').value = pesertaLatihan.nik;
+    byId('participant-number').value = pesertaLatihan.nomorPeserta;
+    namaPeserta.focus();
+  });
+
   loginForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    const nik = byId('nik').value.trim();
     const number = byId('participant-number').value.trim();
     const error = byId('login-error');
+    const profil = ubahPeserta ? { nama: namaPeserta.value.trim(), nik, nomorPeserta: number } : pesertaLatihan;
     const fields = [
-      ['nik', byId('nik').value === pesertaLatihan.nik, 'NIK latihan belum terdaftar.'],
-      ['participant-number', number === pesertaLatihan.nomorPeserta, 'Nomor peserta tidak sesuai dengan NIK latihan.'],
+      ['participant-name', profil.nama, 'Masukkan nama lengkap.'],
+      ['nik', nik === profil.nik, 'NIK latihan belum terdaftar.'],
+      ['participant-number', number === profil.nomorPeserta, 'Nomor peserta tidak sesuai dengan NIK latihan.'],
       ['registration-pin', byId('registration-pin').value === paket?.pin, 'PIN untuk paket ini tidak sesuai.'],
       ['session-pin', byId('session-pin').value === paket?.sessionPin, 'PIN Sesi untuk paket ini tidak sesuai.']
     ];
@@ -106,9 +143,21 @@ async function siapkanSimulasi() {
     error.hidden = !invalid;
     if (invalid) {
       const [id, , message] = invalid;
-      error.textContent = aksesPublik ? 'Klik Isi data latihan, lalu tekan Login.' : message;
-      byId(aksesPublik ? 'demo-login' : id).focus();
+      error.textContent = message;
+      byId(id).focus();
       return;
+    }
+    if (ubahPeserta) {
+      try {
+        localStorage.setItem(kunciPeserta, JSON.stringify(profil));
+      } catch {
+        error.textContent = 'Browser tidak dapat menyimpan data peserta. Izinkan penyimpanan situs, lalu coba lagi.';
+        error.hidden = false;
+        return;
+      }
+      pesertaLatihan = profil;
+      ubahPeserta = false;
+      tampilkanFormPeserta();
     }
     byId('profile-name').textContent = ` ${pesertaLatihan.nama}`;
     byId('profile-nik').textContent = ` ${pesertaLatihan.nik}`;
@@ -300,22 +349,11 @@ async function siapkanSimulasi() {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted && (stage === 'login' || stage === 'profile' || stage === 'exam')) startCamera();
   });
-  if (questions.length && pesertaLatihan) {
+  if (questions.length && (pesertaLatihan || aksesPublik)) {
     byId('login').hidden = false;
     byId('login-package').textContent = paket.name;
     byId('profile-package').textContent = ` ${paket.name} · ${durationMinutes} menit`;
-    if (aksesPublik) {
-      const demoLogin = byId('demo-login');
-      byId('demo-access').hidden = false;
-      demoLogin.addEventListener('click', () => {
-        byId('nik').value = pesertaLatihan.nik;
-        byId('participant-number').value = pesertaLatihan.nomorPeserta;
-        byId('registration-pin').value = paket.pin;
-        byId('session-pin').value = paket.sessionPin;
-        byId('login-error').hidden = true;
-        byId('login').querySelector('[type="submit"]').focus();
-      });
-    }
+    tampilkanFormPeserta();
     startCamera();
   } else {
     byId('login').hidden = true;
