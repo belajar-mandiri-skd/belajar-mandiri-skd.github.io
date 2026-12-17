@@ -121,6 +121,10 @@
     .result dl div { display: flex; gap: 20px; margin-bottom: 5px; }
     .result dl dt { min-width: 90px; }
     .result dl dd { margin: 0; font-weight: 700; }
+    .result .result-threshold { margin: 14px 0 0; font-size: 17px; font-weight: 700; }
+    .result .threshold-source { margin: 4px 0 0; font-size: 12px; }
+    .result [data-passed="true"] { color: #165f44; }
+    .result [data-passed="false"] { color: #b91c1c; }
     .result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     @media (max-width: 650px) {
       .exam { grid-template-columns: 115px minmax(0, 1fr); }
@@ -251,6 +255,8 @@
     <section id="result" class="result" aria-labelledby="result-heading" hidden>
       <h1 id="result-heading" class="screen-name" tabindex="-1">Skor Simulasi</h1>
       <p id="result-message"></p>
+      <p id="result-threshold" class="result-threshold" hidden></p>
+      <p id="threshold-source" class="threshold-source" hidden>Ambang kebutuhan umum TA 2026 · <a href="https://data-jdih.menpan.go.id/dokumen/2026kepmenpanrb674.pdf#page=23">KepmenPANRB No. 674 Tahun 2026</a></p>
       <dl id="scores"></dl>
       <div class="result-actions">
         <button id="download-result" class="green" type="button">Unduh PDF Hasil Tryout</button>
@@ -278,7 +284,7 @@
   <script src="data-lokal.js?v=3324869fe2da"></script>
   <script src="paket.js?v=c02e4190c2e8"></script>
   <script src="jspdf-4.2.1.umd.min.js" defer></script>
-  <script src="laporan-hasil.js?v=97018a49839d"></script>
-  <script src="simulasi.js?v=fea42f5e0baa"></script>
+  <script src="laporan-hasil.js?v=ebbcb6b14436"></script>
+  <script src="simulasi.js?v=997230cbce85"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@ async function siapkanSimulasi() {
   const paket = paketDariAlamat();
   const questions = await muatSoalPaket(paket);
   const durationMinutes = paket?.duration ?? 0;
+  const ambangUmum = { TWK: 65, TIU: 80, TKP: 166 };
   const aksesPublik = window.dataSKDLokal?.publik === true;
   const pesertaLokal = window.dataSKDLokal?.peserta;
 
@@ -324,21 +325,39 @@ async function siapkanSimulasi() {
       return { number, category, prompt, options, answer, dipilih, poin, bobot: points };
     });
     const total = scores.TWK + scores.TIU + scores.TKP;
-    const rows = [...Object.entries(scores), ['Total', total], ['Dijawab', `${answers.size} dari ${questions.length}`]];
+    const bagian = Object.entries(scores).map(([nama, nilai]) => {
+      const ambang = ambangUmum[nama];
+      const memenuhi = nilai >= ambang;
+      const ket = memenuhi ? 'Memenuhi' : `Kurang ${ambang - nilai} poin`;
+      return [nama, `${nilai} (min. ${ambang}) · ${ket}`, memenuhi];
+    });
+    const lulus = bagian.every(([, , memenuhi]) => memenuhi);
+    const hasilAmbang = lulus ? 'Lulus ambang batas SKD' : 'Tidak lulus ambang batas SKD';
+    const rows = [...bagian, ['Total', total], ['Dijawab', `${answers.size} dari ${questions.length}`]];
     laporan = {
       peserta: byId('profile-name').textContent.trim() || 'Peserta latihan',
       paket,
       selesaiPada,
       status: byId('result-message').textContent,
+      hasilAmbang,
+      lulus,
       ringkasan: rows,
       rincian
     };
-    byId('scores').replaceChildren(...rows.map(([name, value]) => {
+    const statusAmbang = byId('result-threshold');
+    if (statusAmbang) {
+      statusAmbang.textContent = hasilAmbang;
+      statusAmbang.dataset.passed = lulus;
+      statusAmbang.hidden = false;
+      byId('threshold-source').hidden = false;
+    }
+    byId('scores').replaceChildren(...rows.map(([name, value, memenuhi]) => {
       const row = document.createElement('div');
       const label = document.createElement('dt');
       const entry = document.createElement('dd');
       label.textContent = name;
       entry.textContent = value;
+      if (memenuhi !== undefined) entry.dataset.passed = memenuhi;
       row.append(label, entry);
       return row;
     }));

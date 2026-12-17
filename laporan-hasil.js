@@ -67,7 +67,7 @@ function beriLabelOpsi(blok, huruf, bobot) {
   else blok.push({ ruas: [akhiran] });
 }
 
-async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasan, rincian }) {
+async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, hasilAmbang, lulus, ringkasan, rincian }) {
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ format: 'a4', unit: 'mm', compress: true });
   const lebar = pdf.internal.pageSize.getWidth();
@@ -98,12 +98,22 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
 
   y += 6;
   pdf.setFont('helvetica', 'bold');
-  pdf.text('Nilai', margin, y);
-  pdf.setFont('helvetica', 'normal');
+  if (hasilAmbang) pdf.setTextColor(...(lulus ? warnaBenar : warnaBerbeda).teks);
+  pdf.text(hasilAmbang ?? 'Nilai', margin, y);
+  pdf.setTextColor(0);
   y += 6;
-  for (const [label, nilai] of ringkasan) {
+  pdf.setFont('helvetica', 'normal');
+  if (hasilAmbang) {
+    pdf.setFontSize(10);
+    pdf.text('Ambang kebutuhan umum TA 2026 - KepmenPANRB No. 674 Tahun 2026', margin, y);
+    pdf.setFontSize(11);
+    y += 6;
+  }
+  for (const [label, nilai, memenuhi] of ringkasan) {
     pdf.text(label, margin, y);
+    if (memenuhi !== undefined) pdf.setTextColor(...(memenuhi ? warnaBenar : warnaBerbeda).teks);
     pdf.text(String(nilai), margin + 28, y);
+    pdf.setTextColor(0);
     y += 5;
   }
 
