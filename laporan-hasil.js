@@ -1,4 +1,58 @@
-function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasan, rincian }) {
+function teksRumus(node) {
+  const anak = [...node.children].map(teksRumus);
+  switch (node.localName) {
+    case 'mfrac': return `(${anak[0]})/(${anak[1]})`;
+    case 'msup': return `${anak[0]}^(${anak[1]})`;
+    case 'msub': return `${anak[0]}_(${anak[1]})`;
+    case 'msubsup': return `${anak[0]}_(${anak[1]})^(${anak[2]})`;
+    case 'msqrt': return `akar(${anak.join('')})`;
+    case 'mroot': return `akar ke-${anak[1]}(${anak[0]})`;
+    default: return anak.length ? anak.join('') : node.textContent;
+  }
+}
+
+function blokLaporan(isi) {
+  const fragmen = isiSoal(isi);
+  const blok = [];
+  let ruas = [];
+  function tambah(teks, gaya) {
+    if (!teks) return;
+    const bersih = teks.replaceAll('−', '-').replaceAll('≤', '<=').replaceAll('≥', '>=').replaceAll('≠', '!=');
+    const akhir = ruas.at(-1);
+    if (akhir?.gaya === gaya) akhir.teks += bersih;
+    else ruas.push({ teks: bersih, gaya });
+  }
+  function simpanTeks() {
+    if (ruas.some(bagian => bagian.teks.trim())) blok.push({ ruas });
+    ruas = [];
+  }
+  function baca(node, tebal = false, miring = false) {
+    const tag = node.localName;
+    tebal ||= tag === 'strong' || tag === 'b';
+    miring ||= tag === 'em' || tag === 'i';
+    const gaya = tebal ? (miring ? 'bolditalic' : 'bold') : (miring ? 'italic' : 'normal');
+    if (node.nodeType === Node.TEXT_NODE) {
+      tambah(node.textContent.replace(/\s+/g, ' '), gaya);
+      return;
+    }
+    if (tag === 'img') {
+      simpanTeks();
+      blok.push({ gambar: node.getAttribute('src') });
+    } else if (tag === 'math') {
+      tambah(teksRumus(node), gaya);
+    } else {
+      if (tag === 'li') tambah('\n- ', gaya);
+      node.childNodes.forEach(anak => baca(anak, tebal, miring));
+      if (['p', 'div', 'li', 'br', 'tr'].includes(tag)) tambah('\n', gaya);
+      if (tag === 'td' || tag === 'th') tambah(' | ', gaya);
+    }
+  }
+  fragmen.childNodes.forEach(node => baca(node));
+  simpanTeks();
+  return blok;
+}
+
+async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasan, rincian }) {
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ format: 'a4', unit: 'mm', compress: true });
   const lebar = pdf.internal.pageSize.getWidth();
@@ -6,6 +60,7 @@ function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasan, rin
   const margin = 16;
   const batas = lebar - margin;
   const lebarIsi = batas - margin;
+  const batasBawah = tinggi - 20;
   const tanggal = new Intl.DateTimeFormat('id-ID', {
     day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
   }).format(selesaiPada);
@@ -35,43 +90,154 @@ function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasan, rin
     y += 5;
   }
 
-  const kolom = [margin + 4, margin + 24, margin + 53, margin + 104, batas - 4];
-  const judul = ['No.', 'Bagian', 'Pilihan peserta', 'Kunci', 'Poin'];
-  const tinggiBaris = 6;
-  function tulisBaris(data, posisi) {
-    data.forEach((nilai, index) => {
-      pdf.text(String(nilai), kolom[index], posisi, { align: index === 4 ? 'right' : 'left' });
-    });
-  }
+  const soal = rincian.map(item => ({
+    ...item,
+    soal: blokLaporan(item.prompt),
+    opsi: item.options.map(blokLaporan)
+  }));
+  const sumber = new Set(soal.flatMap(item => [item.soal, ...item.opsi].flatMap(blok =>
+    blok.filter(bagian => bagian.gambar).map(bagian => bagian.gambar))));
+  const gambar = new Map(await Promise.all([...sumber].map(async (src) => {
+    const respons = await fetch(src);
+    if (!respons.ok) throw new Error('Gambar soal tidak tersedia.');
+    const data = new Uint8Array(await respons.arrayBuffer());
+    const { width, height, fileType } = pdf.getImageProperties(data);
+    return [src, { data, width, height, fileType }];
+  })));
 
-  function judulRincian(lanjutan = false) {
+  let aktif;
+  function pastikanRuang(ruang) {
+    if (y + ruang <= batasBawah) return;
+    pdf.addPage();
+    y = 21;
+    if (!aktif) return;
+    const font = pdf.getFont();
+    const ukuran = pdf.getFontSize();
+    const warna = pdf.getTextColor();
     pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(12);
-    pdf.text(lanjutan ? 'Rincian Jawaban (lanjutan)' : 'Rincian Jawaban', margin, y);
-    y += 6;
-    pdf.setFillColor(224, 234, 240);
-    pdf.rect(margin, y - 4, lebarIsi, tinggiBaris, 'F');
     pdf.setFontSize(10);
-    tulisBaris(judul, y);
-    pdf.setFont('helvetica', 'normal');
-    y += tinggiBaris;
+    pdf.setTextColor(73, 84, 94);
+    pdf.text(`Soal ${aktif.number} - ${aktif.category} (lanjutan)`, margin, y);
+    pdf.setFont(font.fontName, font.fontStyle);
+    pdf.setFontSize(ukuran);
+    pdf.setTextColor(warna);
+    y += 8;
   }
 
-  y += 7;
-  judulRincian();
-  rincian.forEach(({ number, category, dipilih, answer, poin }, index) => {
-    if (y > tinggi - 20) {
-      pdf.addPage();
-      y = 21;
-      judulRincian(true);
+  function ukuranGambar(src, lebarBlok) {
+    const aset = gambar.get(src);
+    const skala = Math.min(lebarBlok / aset.width, 95 / aset.height, 0.34);
+    return { ...aset, w: aset.width * skala, h: aset.height * skala };
+  }
+
+  function tulisRuas(ruas, x, lebarBlok) {
+    let baris = [];
+    let lebarBaris = 0;
+    let spasi = '';
+    function cetakBaris() {
+      if (!baris.length) return;
+      pastikanRuang(4.5);
+      let posisi = x;
+      for (const bagian of baris) {
+        pdf.setFont('helvetica', bagian.gaya);
+        pdf.text(bagian.teks, posisi, y);
+        posisi += bagian.lebar;
+      }
+      y += 4.5;
+      baris = [];
+      lebarBaris = 0;
+      spasi = '';
     }
-    if (index % 2 === 0) {
-      pdf.setFillColor(245, 248, 250);
-      pdf.rect(margin, y - 4, lebarIsi, tinggiBaris, 'F');
+    for (const { teks, gaya } of ruas) {
+      for (const kata of teks.match(/\n|[^\S\n]+|\S+/g) ?? []) {
+        if (kata === '\n') {
+          cetakBaris();
+          continue;
+        }
+        if (!kata.trim()) {
+          if (baris.length) spasi = ' ';
+          continue;
+        }
+        pdf.setFont('helvetica', gaya);
+        for (const potongan of pdf.splitTextToSize(kata, lebarBlok)) {
+          pdf.setFont('helvetica', gaya);
+          const lebarKata = pdf.getTextWidth(potongan);
+          if (lebarBaris + pdf.getTextWidth(spasi) + lebarKata > lebarBlok) cetakBaris();
+          pdf.setFont('helvetica', gaya);
+          const teksUtuh = spasi + potongan;
+          const lebar = pdf.getTextWidth(teksUtuh);
+          const akhir = baris.at(-1);
+          if (akhir?.gaya === gaya) {
+            akhir.teks += teksUtuh;
+            akhir.lebar += lebar;
+          } else {
+            baris.push({ teks: teksUtuh, gaya, lebar });
+          }
+          lebarBaris += lebar;
+          spasi = '';
+        }
+      }
     }
-    tulisBaris([number, category, dipilih, answer, poin], y);
-    y += tinggiBaris;
-  });
+    cetakBaris();
+  }
+
+  function tulisIsi(blok, x) {
+    const lebarBlok = batas - x;
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(10);
+    for (const bagian of blok) {
+      if (bagian.gambar) {
+        const aset = ukuranGambar(bagian.gambar, lebarBlok);
+        pastikanRuang(aset.h + 4);
+        pdf.addImage(aset.data, aset.fileType, x, y - 2, aset.w, aset.h, bagian.gambar);
+        y += aset.h + 3;
+      } else {
+        tulisRuas(bagian.ruas, x, lebarBlok);
+      }
+    }
+  }
+
+  y += 8;
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(14);
+  pdf.text('Soal dan Rincian Jawaban', margin, y);
+  y += 9;
+  for (const item of soal) {
+    const { number, category, dipilih, answer, poin, bobot } = item;
+    const awalSoal = item.soal[0]?.gambar;
+    pastikanRuang(16 + (awalSoal ? ukuranGambar(awalSoal, lebarIsi).h : 0));
+    aktif = item;
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(10);
+    pdf.setFillColor(224, 234, 240);
+    pdf.rect(margin, y - 4, lebarIsi, 6, 'F');
+    pdf.text(`Soal ${number} - ${category}`, margin + 2, y);
+    y += 8;
+    tulisIsi(item.soal, margin);
+    for (const [index, opsi] of item.opsi.entries()) {
+      const huruf = 'ABCDE'[index];
+      const tanda = [];
+      if (huruf === dipilih) tanda.push('Pilihan Anda');
+      if (huruf === answer) tanda.push(category === 'TKP' ? 'Kunci (bobot tertinggi)' : 'Kunci jawaban');
+      if (category === 'TKP') tanda.push(`Bobot ${bobot[index]}`);
+      const awalOpsi = opsi[0]?.gambar;
+      pastikanRuang(10 + (awalOpsi ? ukuranGambar(awalOpsi, lebarIsi - 6).h : 0));
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(10);
+      if (huruf === answer) pdf.setTextColor(22, 95, 68);
+      else if (huruf === dipilih) pdf.setTextColor(24, 79, 139);
+      pdf.text(tanda.length ? `${huruf}.  ${tanda.join('  |  ')}` : `${huruf}.`, margin + 2, y);
+      pdf.setTextColor(0);
+      y += 4.5;
+      tulisIsi(opsi, margin + 6);
+    }
+    pastikanRuang(7);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(10);
+    pdf.text(dipilih === 'Kosong' ? 'Tidak dijawab  |  Poin: 0' : `Poin: ${poin}`, margin, y);
+    y += 10;
+    aktif = undefined;
+  }
 
   const halaman = pdf.getNumberOfPages();
   for (let nomor = 1; nomor <= halaman; nomor++) {

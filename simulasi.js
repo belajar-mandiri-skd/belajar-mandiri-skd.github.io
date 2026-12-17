@@ -316,12 +316,12 @@ async function siapkanSimulasi() {
     event.preventDefault();
     if (stage !== 'questionnaire') return;
     const scores = { TWK: 0, TIU: 0, TKP: 0 };
-    const rincian = questions.map(({ number, category, answer, scores: points }, index) => {
+    const rincian = questions.map(({ number, category, prompt, options, answer, scores: points }, index) => {
       const pilihan = answers.get(index);
       const dipilih = 'ABCDE'[pilihan] ?? 'Kosong';
       const poin = category === 'TKP' ? (points[pilihan] ?? 0) : (dipilih === answer ? 5 : 0);
       scores[category] += poin;
-      return { number, category, answer, dipilih, poin };
+      return { number, category, prompt, options, answer, dipilih, poin, bobot: points };
     });
     const total = scores.TWK + scores.TIU + scores.TKP;
     const rows = [...Object.entries(scores), ['Total', total], ['Dijawab', `${answers.size} dari ${questions.length}`]];
@@ -345,15 +345,24 @@ async function siapkanSimulasi() {
     surveyForm.reset();
     showStage('result');
   });
-  byId('download-result')?.addEventListener('click', () => {
+  byId('download-result')?.addEventListener('click', async (event) => {
     if (stage !== 'result' || !laporan) return;
+    const tombol = event.currentTarget;
+    const label = tombol.textContent;
     const error = byId('download-error');
     error.hidden = true;
+    tombol.disabled = true;
+    tombol.textContent = 'Menyiapkan PDF…';
+    byId('restart').disabled = true;
     try {
-      unduhLaporanHasil(laporan);
+      await unduhLaporanHasil(laporan);
     } catch {
       error.textContent = 'PDF gagal dibuat. Coba unduh lagi sebelum meninggalkan halaman ini.';
       error.hidden = false;
+    } finally {
+      tombol.textContent = label;
+      tombol.disabled = false;
+      byId('restart').disabled = false;
     }
   });
   cameraPreviews.forEach(({ button }) => button.addEventListener('click', startCamera));
