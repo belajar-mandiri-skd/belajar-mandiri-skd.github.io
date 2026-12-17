@@ -225,7 +225,7 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(10);
       if (huruf === answer) pdf.setTextColor(22, 95, 68);
-      else if (huruf === dipilih) pdf.setTextColor(24, 79, 139);
+      else if (huruf === dipilih) pdf.setTextColor(185, 28, 28);
       pdf.text(tanda.length ? `${huruf}.  ${tanda.join('  |  ')}` : `${huruf}.`, margin + 2, y);
       pdf.setTextColor(0);
       y += 4.5;
@@ -234,7 +234,7 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
     pastikanRuang(7);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(10);
-    pdf.text(dipilih === 'Kosong' ? 'Tidak dijawab  |  Poin: 0' : `Poin: ${poin}`, margin, y);
+    pdf.text(`Poin: ${poin}`, margin, y);
     y += 10;
     aktif = undefined;
   }
