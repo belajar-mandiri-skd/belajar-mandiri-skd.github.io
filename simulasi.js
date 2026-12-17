@@ -16,6 +16,8 @@ async function siapkanSimulasi() {
   let current = 0;
   let deadline = 0;
   let clock;
+  let selesaiPada;
+  let laporan;
   const cameraPreviews = [...document.querySelectorAll('[data-camera]')].map((preview) => ({
     video: preview.querySelector('video'),
     avatar: preview.querySelector('svg'),
@@ -155,6 +157,9 @@ async function siapkanSimulasi() {
     loginForm.reset();
     surveyForm.reset();
     answers.clear();
+    selesaiPada = undefined;
+    laporan = undefined;
+    byId('download-error')?.setAttribute('hidden', '');
     ['profile-name', 'profile-nik', 'profile-number', 'exam-heading', 'scores'].forEach((id) => byId(id).replaceChildren());
     showStage('login');
     if (fromResult) startCamera();
@@ -247,6 +252,7 @@ async function siapkanSimulasi() {
     clearInterval(clock);
     stopCamera();
     if (confirmation.open) confirmation.close();
+    selesaiPada = new Date();
     byId('result-message').textContent = timedOut ? 'Waktu pengerjaan habis.' : 'Ujian selesai.';
     showStage('questionnaire');
   }
@@ -310,11 +316,23 @@ async function siapkanSimulasi() {
     event.preventDefault();
     if (stage !== 'questionnaire') return;
     const scores = { TWK: 0, TIU: 0, TKP: 0 };
-    questions.forEach(({ category, scores: points }, index) => {
-      scores[category] += points[answers.get(index)] ?? 0;
+    const rincian = questions.map(({ number, category, answer, scores: points }, index) => {
+      const pilihan = answers.get(index);
+      const dipilih = 'ABCDE'[pilihan] ?? 'Kosong';
+      const poin = category === 'TKP' ? (points[pilihan] ?? 0) : (dipilih === answer ? 5 : 0);
+      scores[category] += poin;
+      return { number, category, answer, dipilih, poin };
     });
     const total = scores.TWK + scores.TIU + scores.TKP;
     const rows = [...Object.entries(scores), ['Total', total], ['Dijawab', `${answers.size} dari ${questions.length}`]];
+    laporan = {
+      peserta: byId('profile-name').textContent.trim() || 'Peserta latihan',
+      paket,
+      selesaiPada,
+      status: byId('result-message').textContent,
+      ringkasan: rows,
+      rincian
+    };
     byId('scores').replaceChildren(...rows.map(([name, value]) => {
       const row = document.createElement('div');
       const label = document.createElement('dt');
@@ -326,6 +344,17 @@ async function siapkanSimulasi() {
     }));
     surveyForm.reset();
     showStage('result');
+  });
+  byId('download-result')?.addEventListener('click', () => {
+    if (stage !== 'result' || !laporan) return;
+    const error = byId('download-error');
+    error.hidden = true;
+    try {
+      unduhLaporanHasil(laporan);
+    } catch {
+      error.textContent = 'PDF gagal dibuat. Coba unduh lagi sebelum meninggalkan halaman ini.';
+      error.hidden = false;
+    }
   });
   cameraPreviews.forEach(({ button }) => button.addEventListener('click', startCamera));
   window.addEventListener('pagehide', () => stopCamera());
