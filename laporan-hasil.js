@@ -61,6 +61,8 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
   const batas = lebar - margin;
   const lebarIsi = batas - margin;
   const batasBawah = tinggi - 20;
+  const warnaBenar = { teks: [22, 95, 68], latar: [232, 248, 237] };
+  const warnaBerbeda = { teks: [185, 28, 28], latar: [254, 238, 238] };
   const tanggal = new Intl.DateTimeFormat('id-ID', {
     day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short'
   }).format(selesaiPada);
@@ -130,13 +132,20 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
     return { ...aset, w: aset.width * skala, h: aset.height * skala };
   }
 
-  function tulisRuas(ruas, x, lebarBlok) {
+  function isiLatarOpsi(warna, tinggiBlok) {
+    if (!warna) return;
+    pdf.setFillColor(...warna.latar);
+    pdf.rect(margin, y - 4, lebarIsi, tinggiBlok, 'F');
+  }
+
+  function tulisRuas(ruas, x, lebarBlok, warna) {
     let baris = [];
     let lebarBaris = 0;
     let spasi = '';
     function cetakBaris() {
       if (!baris.length) return;
       pastikanRuang(4.5);
+      isiLatarOpsi(warna, 4.5);
       let posisi = x;
       for (const bagian of baris) {
         pdf.setFont('helvetica', bagian.gaya);
@@ -181,18 +190,19 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
     cetakBaris();
   }
 
-  function tulisIsi(blok, x) {
-    const lebarBlok = batas - x;
+  function tulisIsi(blok, x, warna) {
+    const lebarBlok = batas - x - (warna ? 3 : 0);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(10);
     for (const bagian of blok) {
       if (bagian.gambar) {
         const aset = ukuranGambar(bagian.gambar, lebarBlok);
         pastikanRuang(aset.h + 4);
+        isiLatarOpsi(warna, aset.h + 3);
         pdf.addImage(aset.data, aset.fileType, x, y - 2, aset.w, aset.h, bagian.gambar);
         y += aset.h + 3;
       } else {
-        tulisRuas(bagian.ruas, x, lebarBlok);
+        tulisRuas(bagian.ruas, x, lebarBlok, warna);
       }
     }
   }
@@ -220,16 +230,18 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
       if (huruf === dipilih) tanda.push('Pilihan Anda');
       if (huruf === answer) tanda.push(category === 'TKP' ? 'Kunci (bobot tertinggi)' : 'Kunci jawaban');
       if (category === 'TKP') tanda.push(`Bobot ${bobot[index]}`);
+      const warna = huruf === answer ? warnaBenar : huruf === dipilih ? warnaBerbeda : null;
       const awalOpsi = opsi[0]?.gambar;
       pastikanRuang(10 + (awalOpsi ? ukuranGambar(awalOpsi, lebarIsi - 6).h : 0));
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(10);
-      if (huruf === answer) pdf.setTextColor(22, 95, 68);
-      else if (huruf === dipilih) pdf.setTextColor(185, 28, 28);
+      if (warna) pdf.setTextColor(...warna.teks);
+      isiLatarOpsi(warna, 4.5);
       pdf.text(tanda.length ? `${huruf}.  ${tanda.join('  |  ')}` : `${huruf}.`, margin + 2, y);
-      pdf.setTextColor(0);
       y += 4.5;
-      tulisIsi(opsi, margin + 6);
+      tulisIsi(opsi, margin + 6, warna);
+      pdf.setTextColor(0);
+      y += 1;
     }
     pastikanRuang(7);
     pdf.setFont('helvetica', 'bold');
