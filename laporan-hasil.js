@@ -23,7 +23,11 @@ function blokLaporan(isi) {
     else ruas.push({ teks: bersih, gaya });
   }
   function simpanTeks() {
-    if (ruas.some(bagian => bagian.teks.trim())) blok.push({ ruas });
+    while (ruas.length && !ruas.at(-1).teks.trim()) ruas.pop();
+    if (ruas.length) {
+      ruas.at(-1).teks = ruas.at(-1).teks.trimEnd();
+      blok.push({ ruas });
+    }
     ruas = [];
   }
   function baca(node, tebal = false, miring = false) {
@@ -50,6 +54,17 @@ function blokLaporan(isi) {
   fragmen.childNodes.forEach(node => baca(node));
   simpanTeks();
   return blok;
+}
+
+function beriLabelOpsi(blok, huruf, bobot) {
+  const awalan = { teks: `${huruf}. `, gaya: 'bold' };
+  if (blok[0]?.ruas) blok[0].ruas.unshift(awalan);
+  else blok.unshift({ ruas: [awalan] });
+
+  if (bobot === undefined) return;
+  const akhiran = { teks: ` (Bobot ${bobot})`, gaya: 'normal' };
+  if (blok.at(-1).ruas) blok.at(-1).ruas.push(akhiran);
+  else blok.push({ ruas: [akhiran] });
 }
 
 async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasan, rincian }) {
@@ -158,7 +173,7 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
       spasi = '';
     }
     for (const { teks, gaya } of ruas) {
-      for (const kata of teks.match(/\n|[^\S\n]+|\S+/g) ?? []) {
+      for (const kata of teks.match(/\n|[^\S\n]+|\(Bobot [1-5]\)|\S+/g) ?? []) {
         if (kata === '\n') {
           cetakBaris();
           continue;
@@ -226,20 +241,12 @@ async function unduhLaporanHasil({ peserta, paket, selesaiPada, status, ringkasa
     tulisIsi(item.soal, margin);
     for (const [index, opsi] of item.opsi.entries()) {
       const huruf = 'ABCDE'[index];
-      const tanda = [];
-      if (huruf === dipilih) tanda.push('Pilihan Anda');
-      if (huruf === answer) tanda.push(category === 'TKP' ? 'Kunci (bobot tertinggi)' : 'Kunci jawaban');
-      if (category === 'TKP') tanda.push(`Bobot ${bobot[index]}`);
       const warna = huruf === answer ? warnaBenar : huruf === dipilih ? warnaBerbeda : null;
       const awalOpsi = opsi[0]?.gambar;
       pastikanRuang(10 + (awalOpsi ? ukuranGambar(awalOpsi, lebarIsi - 6).h : 0));
-      pdf.setFont('helvetica', 'bold');
-      pdf.setFontSize(10);
+      beriLabelOpsi(opsi, huruf, category === 'TKP' ? bobot[index] : undefined);
       if (warna) pdf.setTextColor(...warna.teks);
-      isiLatarOpsi(warna, 4.5);
-      pdf.text(tanda.length ? `${huruf}.  ${tanda.join('  |  ')}` : `${huruf}.`, margin + 2, y);
-      y += 4.5;
-      tulisIsi(opsi, margin + 6, warna);
+      tulisIsi(opsi, margin + 2, warna);
       pdf.setTextColor(0);
       y += 1;
     }
