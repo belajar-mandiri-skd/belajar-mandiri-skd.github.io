@@ -13,6 +13,8 @@ function paketRow(paket) {
   name.textContent = paket.name;
   name.href = detail;
   row.querySelector('.source-value').textContent = paket.source;
+  const questionSource = row.querySelector('.question-source-value');
+  if (questionSource) questionSource.textContent = paket.questionSource || '—';
   row.querySelector('.pin-value').textContent = paket.pin;
   row.querySelector('.session-pin-value').textContent = paket.sessionPin;
   row.querySelector('.package-total').textContent = jumlahSoal(paket);
@@ -29,7 +31,8 @@ function showCatalog() {
   const search = el('search');
   const filter = () => {
     const query = search.value.trim().toLocaleLowerCase('id-ID');
-    const results = daftarPaket.filter(paket => `${paket.name} ${paket.source} ${paket.id}`.toLocaleLowerCase('id-ID').includes(query));
+    const results = daftarPaket.filter(paket =>
+      [paket.name, paket.source, paket.questionSource, paket.id].join(' ').toLocaleLowerCase('id-ID').includes(query));
     el('package-list').replaceChildren(...results.map(paketRow));
     el('package-count').textContent = `${results.length} paket`;
     el('catalog-table').hidden = results.length === 0;
