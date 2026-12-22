@@ -72,6 +72,24 @@ window.dataSKDLokal = {
                       "images":  60,
                       "materialLabels":  false,
                       "pdf":  "alfaiz-paket-04.pdf"
+                  },
+                  {
+                      "id":  "alfaiz-05",
+                      "bank":  "bank-soal-05.js",
+                      "name":  "Paket SKD 05",
+                      "source":  "Privat Alfaiz",
+                      "pin":  "510005",
+                      "sessionPin":  "8105",
+                      "updated":  "2026-12-22",
+                      "duration":  100,
+                      "sections":  {
+                                       "TWK":  30,
+                                       "TIU":  35,
+                                       "TKP":  45
+                                   },
+                      "images":  56,
+                      "materialLabels":  false,
+                      "pdf":  "alfaiz-paket-05.pdf"
                   }
               ],
     "daftarPesertaUrl":  "peserta.json?v=8accb7652f4e"
